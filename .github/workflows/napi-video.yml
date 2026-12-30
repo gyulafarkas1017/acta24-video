@@ -1,0 +1,60 @@
+name: Napi TikTok-videó
+
+on:
+  schedule:
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+    inputs:
+      datum:
+        description: 'Dátum (ÉÉÉÉ-HH-NN), üresen a mai nap'
+        required: false
+      min:
+        description: 'Legalább ennyi 7-es vagy afeletti hírértékű cikk kell (alap: 3)'
+        required: false
+        default: '3'
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: https://mibuplqwsuprtvoxbswk.supabase.co
+      INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+      DATUM: ${{ github.event.inputs.datum }}
+      MIN_CIKK: ${{ github.event.inputs.min }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Függőségek
+        run: |
+          pip install -r requirements.txt
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          mkdir -p out
+      - name: Hangmodell cache
+        uses: actions/cache@v4
+        id: hang
+        with:
+          path: voices
+          key: piper-hu-imre-medium
+      - name: Hangmodell letöltése
+        if: steps.hang.outputs.cache-hit != 'true'
+        run: python -m piper.download_voices hu_HU-imre-medium --download-dir voices
+      - name: Videó készítése
+        run: python render.py
+      - name: Videó mentése
+        if: hashFiles('out/*.mp4') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: napi-video
+          path: out/*.mp4
+          retention-days: 14
+      - name: Értesítés e-mailben
+        if: always()
+        run: |
+          if [ -f out/skip ]; then echo "Ma nem készül videó."; exit 0; fi
+          OK=false; [ "${{ job.status }}" = "success" ] && OK=true
+          curl -sS -X POST "$SUPABASE_URL/functions/v1/video-adat" -H "x-token: $INGEST_TOKEN" -H "Content-Type: application/json" -d "{\"action\":\"kesz\",\"ok\":$OK,\"url\":\"$RUN_URL\"}"
