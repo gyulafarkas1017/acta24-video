@@ -2,7 +2,7 @@ name: Napi TikTok-videó
 
 on:
   schedule:
-    - cron: '0 19 * * *'
+    - cron: '0 19 * * *'   # naponta 19:00 UTC (20:00 télen / 21:00 nyáron, budapesti idő)
   workflow_dispatch:
     inputs:
       datum:
@@ -52,9 +52,28 @@ jobs:
           name: napi-video
           path: out/*.mp4
           retention-days: 14
+      - name: Feltöltés a tárhelyre
+        id: feltolt
+        if: hashFiles('out/*.mp4') != ''
+        run: |
+          F=$(ls out/*.mp4 | head -1)
+          D=$(basename "$F" .mp4 | sed 's/acta24_napi_hirek_//')
+          R=$(curl -sS -X POST "$SUPABASE_URL/functions/v1/video-adat" -H "x-token: $INGEST_TOKEN" -H "Content-Type: application/json" -d "{\"action\":\"feltoltes\",\"datum\":\"$D\"}")
+          UP=$(echo "$R" | python3 -c "import sys,json;print(json.load(sys.stdin)['upload_url'])")
+          PUB=$(echo "$R" | python3 -c "import sys,json;print(json.load(sys.stdin)['public_url'])")
+          curl -sS --fail -X PUT "$UP" -H "Content-Type: video/mp4" -H "x-upsert: true" --data-binary @"$F" > /dev/null
+          echo "video_url=$PUB" >> "$GITHUB_OUTPUT"
       - name: Értesítés e-mailben
         if: always()
+        env:
+          VIDEO_URL: ${{ steps.feltolt.outputs.video_url }}
         run: |
           if [ -f out/skip ]; then echo "Ma nem készül videó."; exit 0; fi
           OK=false; [ "${{ job.status }}" = "success" ] && OK=true
-          curl -sS -X POST "$SUPABASE_URL/functions/v1/video-adat" -H "x-token: $INGEST_TOKEN" -H "Content-Type: application/json" -d "{\"action\":\"kesz\",\"ok\":$OK,\"url\":\"$RUN_URL\"}"
+          export OK
+          python3 - > body.json <<'PY'
+          import os, json
+          leiras = open('out/leiras.txt', encoding='utf-8').read() if os.path.exists('out/leiras.txt') else ''
+          print(json.dumps({"action": "kesz", "ok": os.environ["OK"] == "true", "url": os.environ["RUN_URL"], "video_url": os.environ.get("VIDEO_URL", ""), "leiras": leiras}))
+          PY
+          curl -sS -X POST "$SUPABASE_URL/functions/v1/video-adat" -H "x-token: $INGEST_TOKEN" -H "Content-Type: application/json" -d @body.json
