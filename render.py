@@ -331,7 +331,7 @@ def intro_scene(img, count):
 
     def fn(t, dur):
         fr = (kb(I, t, dur, 1) * MULT * 0.5).astype(np.uint8)
-        blend(fr, LOGO, 80, ease(t / .5)); blend(fr, BADGE, 92, ease((t - .3) / .6))
+        blend(fr, LOGO, 125, ease(t / .5)); blend(fr, BADGE, 137, ease((t - .3) / .6))
         n = int(round(count * ease((t - 1.0) / 4.0)))
         blend(fr, txt([str(n)], fN, YEL + (255,), 380), 640, ease((t - .8) / .4), 30)
         blend(fr, lab, 1010, ease((t - 1.2) / .5), 30); blend(fr, lab2, 1080, ease((t - 1.3) / .5), 30)
@@ -347,12 +347,12 @@ def article(img, kat, title, sub, dirn):
 
     def fn(t, dur):
         fr = (kb(I, t, dur, dirn) * MULT).astype(np.uint8)
-        blend(fr, LOGO, 80, ease(t / .5)); blend(fr, BADGE, 92, ease((t - .2) / .4))
+        blend(fr, LOGO, 125, ease(t / .5)); blend(fr, BADGE, 137, ease((t - .2) / .4))
         yb = 1500 - tl.shape[0] - sl.shape[0] - 60
         blend(fr, ch, yb - 100, ease((t - .35) / .5), 30)
         blend(fr, tl, yb, ease((t - .6) / .7), 60)
         blend(fr, sl, yb + tl.shape[0] + 20, ease((t - 1.5) / .7), 40)
-        fr[172:182, 80:80 + int((W - 160) * t / dur)] = RED
+        fr[215:225, 80:80 + int((W - 160) * t / dur)] = RED
         fadeout(fr, t, dur); return fr
     return fn
 
@@ -386,17 +386,17 @@ def outro_scene():
     BG = (np.clip(np.array([12, 12, 14], np.float32)[None, None, :] + glow, 0, 255) * np.ones((1, W, 1), np.float32)).astype(np.uint8)
 
     def fn(t, dur):
-        fr = BG.copy(); blend(fr, LOGO, 80, ease(t / .5))
+        fr = BG.copy(); blend(fr, LOGO, 125, ease(t / .5))
         blend(fr, q1, 330, ease((t - .2) / .6), 50); blend(fr, q2, 330 + 135 * 2, ease((t - .5) / .6), 50)
         blend(fr, u, 800, ease((t - 1.0) / .6), 40)
-        blend(fr, box, 1235, ease((t - 2.3) / .5), 40)
+        blend(fr, box, 1413, ease((t - 2.3) / .5), 40)
         if t > 2.5:
             n = min(len(msg), int((t - 2.7) * 14)); caret = '|' if int(t * 2.5) % 2 == 0 else ''
             lay = Image.new('RGBA', (W, 80), (0, 0, 0, 0)); ImageDraw.Draw(lay).text((bx + 125, 12), msg[:max(n, 0)] + caret, font=fT, fill=(235, 235, 240, 255))
-            blend(fr, np.array(lay), 1235 + 22, ease((t - 2.5) / .3))
-        blend(fr, ne, 1405, ease((t - 4.7) / .5), 30)
+            blend(fr, np.array(lay), 1413 + 22, ease((t - 2.5) / .3))
+        blend(fr, ne, 1575, ease((t - 4.7) / .5), 30)
         p = ease((t - 5.0) / .5); sc = 1 + 0.04 * np.sin(max(0, t - 5.5) * 5.5)
-        blend_xy(fr, pill, int(W / 2 - pill.shape[1] * sc / 2), int(1545 - pill.shape[0] * sc / 2), p, sc)
+        blend_xy(fr, pill, int(W / 2 - pill.shape[1] * sc / 2), int(1710 - pill.shape[0] * sc / 2), p, sc)
         fadeout(fr, t, dur); return fr
     return fn
 
