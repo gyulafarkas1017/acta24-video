@@ -70,7 +70,7 @@ def betuvel(n):
 import datetime as _dt, zoneinfo as _zi
 NAP = 'Ma' if adat['datum'] == _dt.datetime.now(_zi.ZoneInfo('Europe/Budapest')).strftime('%Y-%m-%d') else 'Tegnap'
 adat['intro_szoveg'] = f"{NAP} {betuvel(int(adat['osszes']))} új szabály jelent meg a Magyar Közlönyben. Nézzük a három legfontosabbat."
-adat['outro_szoveg'] = "Melyik hír érint téged a legjobban? Írd meg kommentben! Iratkozz fel a témáidra: akta huszonnégy pont hu."
+adat['outro_szoveg'] = "Melyik hír érint téged a legjobban? Írj nekünk kommentben! Ha elsőként értesülnél a rád vonatkozó változásokról, iratkozz fel: akta huszonnégy pont hu."
 
 
 def _kiejtes(x):
@@ -83,6 +83,21 @@ VOICE_DIR = os.environ.get('VOICE_DIR', 'voices')
 _piper = {}
 
 
+def _kerdes_emel(seg, rate, ms=550, fel=1.35):
+    """Kérdő mondat vége: a hangmagasság emelkedik."""
+    import numpy as _np
+    x = _np.frombuffer(seg, dtype=_np.int16).astype(_np.float32)
+    n = int(rate * ms / 1000)
+    if len(x) < n * 2:
+        return seg
+    head, tail = x[:-n], x[-n:]
+    r = _np.linspace(1.0, fel, n * 2)
+    pos = _np.cumsum(r); pos = pos[pos < n - 1]
+    out = _np.interp(pos, _np.arange(n), tail)
+    out *= _np.linspace(1.0, 0.85, len(out))
+    return _np.concatenate([head, out]).astype(_np.int16).tobytes()
+
+
 def tts_piper(t):
     """Helyben futó Piper (magyar, Berta): nincs külső szolgáltatás, nincs napi keret.
     Mondatonként szintetizál (a hosszú, számos mondatot rosszul ejti), kicsit lassabban, rövid szünetekkel."""
@@ -93,7 +108,7 @@ def tts_piper(t):
         except ImportError:
             from piper import PiperVoice, SynthesisConfig
         _piper['v'] = PiperVoice.load(os.path.join(VOICE_DIR, 'hu_HU-imre-medium.onnx'))
-        _piper['cfg'] = SynthesisConfig(length_scale=1.15, noise_scale=0.2, noise_w_scale=0.2, sentence_silence=0.0)
+        _piper['cfg'] = SynthesisConfig(length_scale=1.0, noise_scale=0.4, noise_w_scale=0.45, sentence_silence=0.0)
     v = _piper['v']; cfg = _piper['cfg']
     sents = [x.strip() for x in _re.split(r'(?<=[.!?])\s+', t.strip()) if x.strip()]
     pcm = b''; rate = None
@@ -103,8 +118,11 @@ def tts_piper(t):
             v.synthesize_wav(sx, wf, syn_config=cfg)
         b.seek(0)
         with wave.open(b, 'rb') as rf:
-            rate = rf.getframerate(); pcm += rf.readframes(rf.getnframes())
-        pcm += b'\x00\x00' * int(rate * 0.32)
+            rate = rf.getframerate(); seg = rf.readframes(rf.getnframes())
+        if sx.rstrip().endswith('?'):
+            seg = _kerdes_emel(seg, rate)
+        pcm += seg
+        pcm += b'\x00\x00' * int(rate * 0.22)
     out = io.BytesIO()
     with wave.open(out, 'wb') as wf:
         wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(rate); wf.writeframes(pcm)
@@ -359,10 +377,10 @@ def outro_scene():
     d.ellipse([bx + 48, 36, bx + 76, 64], fill=(190, 190, 200, 255)); d.pieslice([bx + 36, 66, bx + 88, 118], 180, 360, fill=(190, 190, 200, 255))
     d.ellipse([bx + bw - 104, 20, bx + bw - 20, 104], fill=YEL + (255,))
     d.polygon([(bx + bw - 77, 38), (bx + bw - 77, 86), (bx + bw - 37, 62)], fill=(20, 20, 20, 255))
-    box = np.array(box); fT = F('Inter-Medium.otf', 46); msg = 'Írd meg kommentben...'
+    box = np.array(box); fT = F('Inter-Medium.otf', 46); msg = 'Írj nekünk kommentben...'
     f = F('Inter-Black.otf', 54); lbl = 'Feliratkozom a témáimra'; tw = int(dd.textlength(lbl, font=f))
     pill = Image.new('RGBA', (tw + 110, 120), (0, 0, 0, 0)); d = ImageDraw.Draw(pill); d.rounded_rectangle([0, 0, tw + 109, 119], radius=60, fill=YEL + (255,)); d.text((55, 30), lbl, font=f, fill=(20, 20, 20, 255)); pill = np.array(pill)
-    ne = ctxt(['Ne maradj le semmiről:'], F('Inter-Bold.otf', 50), GR + (255,), 70, False)
+    ne = ctxt(['Értesülj elsőként a változásokról:'], F('Inter-Bold.otf', 50), GR + (255,), 70, False)
     u = ctxt(['acta24.hu'], F('Inter-Black.otf', 120), YEL + (255,), 140, False)
     ys = np.arange(H, dtype=np.float32)[:, None, None]; glow = np.clip(1 - ys / 900, 0, 1) * np.array([60, 10, 10], np.float32)[None, None, :]
     BG = (np.clip(np.array([12, 12, 14], np.float32)[None, None, :] + glow, 0, 255) * np.ones((1, W, 1), np.float32)).astype(np.uint8)
