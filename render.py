@@ -315,7 +315,7 @@ def intro_scene(img, count):
         n = int(round(count * ease((t - 1.0) / 4.0)))
         blend(fr, txt([str(n)], fN, YEL + (255,), 380), 640, ease((t - .8) / .4), 30)
         blend(fr, lab, 1010, ease((t - 1.2) / .5), 30); blend(fr, lab2, 1080, ease((t - 1.3) / .5), 30)
-        blend(fr, sub, 1260, ease((t - 6.4) / .6), 30)
+        blend(fr, sub, 1260, ease((t - 2.0) / .5), 30)
 
         fadeout(fr, t, dur); return fr
     return fn
