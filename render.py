@@ -327,7 +327,7 @@ def sign_layer(t):
 def intro_scene(img, count):
     I = load(img); fN = F('Inter-Black.otf', 330)
     lab = txt(['új szabály jelent meg'], F('Inter-Bold.otf', 60), WH + (255,), 80); lab2 = txt(['a Közlönyben ' + NAP.lower()], F('Inter-Bold.otf', 60), WH + (255,), 80)
-    sub = txt(['Ebből a 3 legfontosabb:'], F('Inter-Black.otf', 64), YEL + (255,), 80)
+    sub = txt(['Ebből a 3 legfontosabb:'], F('Inter-Black.otf', 56), YEL + (255,), 80)
 
     def fn(t, dur):
         fr = (kb(I, t, dur, 1) * MULT * 0.5).astype(np.uint8)
@@ -343,7 +343,7 @@ def intro_scene(img, count):
 
 def article(img, kat, title, sub, dirn):
     I = load(img); fT = F('Inter-Black.otf', 80); fS = F('Inter-Medium.otf', 44)
-    tl = txt(wrap(title, fT, W - 160), fT, WH + (255,), 94); sl = txt(wrap(sub, fS, W - 160), fS, GR + (255,), 62); ch = chip(kat)
+    tl = txt(wrap(title, fT, W - 260), fT, WH + (255,), 94); sl = txt(wrap(sub, fS, W - 260), fS, GR + (255,), 62); ch = chip(kat)
 
     def fn(t, dur):
         fr = (kb(I, t, dur, dirn) * MULT).astype(np.uint8)
@@ -352,7 +352,7 @@ def article(img, kat, title, sub, dirn):
         blend(fr, ch, yb - 100, ease((t - .35) / .5), 30)
         blend(fr, tl, yb, ease((t - .6) / .7), 60)
         blend(fr, sl, yb + tl.shape[0] + 20, ease((t - 1.5) / .7), 40)
-        fr[H - 190:H - 180, 80:80 + int((W - 160) * t / dur)] = RED
+        fr[172:182, 80:80 + int((W - 160) * t / dur)] = RED
         fadeout(fr, t, dur); return fr
     return fn
 
@@ -370,7 +370,7 @@ def outro_scene():
     q1 = ctxt(['Melyik hír', 'érint téged'], f1, WH + (255,), 135, False)
     q2 = ctxt(['a legjobban?'], f1, YEL + (255,), 135, False)
     # kommentmező
-    bx, bw, bh = 90, W - 180, 124
+    bx, bw, bh = 60, 860, 124
     box = Image.new('RGBA', (W, bh + 20), (0, 0, 0, 0)); d = ImageDraw.Draw(box)
     d.rounded_rectangle([bx, 0, bx + bw, bh], radius=62, fill=(34, 34, 40, 255), outline=(78, 78, 88, 255), width=3)
     d.ellipse([bx + 22, 22, bx + 22 + 80, 22 + 80], fill=(90, 90, 104, 255))
@@ -380,7 +380,7 @@ def outro_scene():
     box = np.array(box); fT = F('Inter-Medium.otf', 46); msg = 'Írj nekünk kommentben...'
     f = F('Inter-Black.otf', 54); lbl = 'Feliratkozom a témáimra'; tw = int(dd.textlength(lbl, font=f))
     pill = Image.new('RGBA', (tw + 110, 120), (0, 0, 0, 0)); d = ImageDraw.Draw(pill); d.rounded_rectangle([0, 0, tw + 109, 119], radius=60, fill=YEL + (255,)); d.text((55, 30), lbl, font=f, fill=(20, 20, 20, 255)); pill = np.array(pill)
-    ne = ctxt(['Értesülj elsőként a változásokról:'], F('Inter-Bold.otf', 50), GR + (255,), 70, False)
+    ne = ctxt(['Értesülj elsőként a változásokról:'], F('Inter-Bold.otf', 44), GR + (255,), 70, False)
     u = ctxt(['acta24.hu'], F('Inter-Black.otf', 120), YEL + (255,), 140, False)
     ys = np.arange(H, dtype=np.float32)[:, None, None]; glow = np.clip(1 - ys / 900, 0, 1) * np.array([60, 10, 10], np.float32)[None, None, :]
     BG = (np.clip(np.array([12, 12, 14], np.float32)[None, None, :] + glow, 0, 255) * np.ones((1, W, 1), np.float32)).astype(np.uint8)
@@ -388,15 +388,15 @@ def outro_scene():
     def fn(t, dur):
         fr = BG.copy(); blend(fr, LOGO, 80, ease(t / .5))
         blend(fr, q1, 330, ease((t - .2) / .6), 50); blend(fr, q2, 330 + 135 * 2, ease((t - .5) / .6), 50)
-        blend(fr, box, 900, ease((t - 2.3) / .5), 40)
+        blend(fr, u, 800, ease((t - 1.0) / .6), 40)
+        blend(fr, box, 1235, ease((t - 2.3) / .5), 40)
         if t > 2.5:
             n = min(len(msg), int((t - 2.7) * 14)); caret = '|' if int(t * 2.5) % 2 == 0 else ''
             lay = Image.new('RGBA', (W, 80), (0, 0, 0, 0)); ImageDraw.Draw(lay).text((bx + 125, 12), msg[:max(n, 0)] + caret, font=fT, fill=(235, 235, 240, 255))
-            blend(fr, np.array(lay), 900 + 22, ease((t - 2.5) / .3))
-        blend(fr, ne, 1140, ease((t - 4.7) / .5), 30)
+            blend(fr, np.array(lay), 1235 + 22, ease((t - 2.5) / .3))
+        blend(fr, ne, 1405, ease((t - 4.7) / .5), 30)
         p = ease((t - 5.0) / .5); sc = 1 + 0.04 * np.sin(max(0, t - 5.5) * 5.5)
-        blend_xy(fr, pill, int(W / 2 - pill.shape[1] * sc / 2), int(1290 - pill.shape[0] * sc / 2), p, sc)
-        blend(fr, u, 1420, ease((t - 5.8) / .6), 40)
+        blend_xy(fr, pill, int(W / 2 - pill.shape[1] * sc / 2), int(1545 - pill.shape[0] * sc / 2), p, sc)
         fadeout(fr, t, dur); return fr
     return fn
 
