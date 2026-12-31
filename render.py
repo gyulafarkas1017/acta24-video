@@ -67,7 +67,9 @@ def betuvel(n):
 
 
 # Egyszerű, rövid, gyakori szavak: a helyben futó magyar hang (Piper) ezeket ejti tisztán.
-adat['intro_szoveg'] = f"Ma {betuvel(int(adat['osszes']))} új szabály jelent meg a Magyar Közlönyben. Nézzük a három legfontosabbat."
+import datetime as _dt, zoneinfo as _zi
+NAP = 'Ma' if adat['datum'] == _dt.datetime.now(_zi.ZoneInfo('Europe/Budapest')).strftime('%Y-%m-%d') else 'Tegnap'
+adat['intro_szoveg'] = f"{NAP} {betuvel(int(adat['osszes']))} új szabály jelent meg a Magyar Közlönyben. Nézzük a három legfontosabbat."
 adat['outro_szoveg'] = "Melyik hír érint téged a legjobban? Írd meg kommentben! Iratkozz fel a témáidra: akta huszonnégy pont hu."
 
 
@@ -306,7 +308,7 @@ def sign_layer(t):
 
 def intro_scene(img, count):
     I = load(img); fN = F('Inter-Black.otf', 330)
-    lab = txt(['új szabály jelent meg'], F('Inter-Bold.otf', 60), WH + (255,), 80); lab2 = txt(['a Közlönyben ma'], F('Inter-Bold.otf', 60), WH + (255,), 80)
+    lab = txt(['új szabály jelent meg'], F('Inter-Bold.otf', 60), WH + (255,), 80); lab2 = txt(['a Közlönyben ' + NAP.lower()], F('Inter-Bold.otf', 60), WH + (255,), 80)
     sub = txt(['Ebből a 3 legfontosabb:'], F('Inter-Black.otf', 64), YEL + (255,), 80)
 
     def fn(t, dur):
@@ -401,4 +403,4 @@ final = os.path.join(OUT, f"acta24_napi_hirek_{adat['datum']}.mp4")
 subprocess.check_call(['ffmpeg', '-y', '-loglevel', 'error', '-i', vid, '-i', audio, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'copy', '-shortest', final])
 print('KÉSZ', final, round(dur_of(final), 1), 's')
 open(os.path.join(OUT, 'leiras.txt'), 'w').write(
-    f"Ma {adat['osszes']} új szabály és változás jelent meg a Magyar Közlönyben. Ebből a 3 legfontosabb. Részletek érthetően: acta24.hu\n#magyarközlöny #hírek #acta24 #törvényváltozás\n")
+    f"{NAP} {adat['osszes']} új szabály és változás jelent meg a Magyar Közlönyben. Ebből a 3 legfontosabb. Részletek érthetően: acta24.hu\n#magyarközlöny #hírek #acta24 #törvényváltozás\n")
