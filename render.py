@@ -316,7 +316,7 @@ def intro_scene(img, count):
         blend(fr, txt([str(n)], fN, YEL + (255,), 380), 640, ease((t - .8) / .4), 30)
         blend(fr, lab, 1010, ease((t - 1.2) / .5), 30); blend(fr, lab2, 1080, ease((t - 1.3) / .5), 30)
         blend(fr, sub, 1260, ease((t - 6.4) / .6), 30)
-        if t > 2.2: blend(fr, sign_layer(t), 1340, ease((t - 2.2) / .5), 40)
+
         fadeout(fr, t, dur); return fr
     return fn
 
